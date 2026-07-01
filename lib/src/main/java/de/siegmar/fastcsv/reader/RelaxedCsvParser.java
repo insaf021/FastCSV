@@ -305,7 +305,10 @@ final class RelaxedCsvParser implements CsvParser {
                     confines of this buffer's maximum limit. \
                     """.formatted(maxBufferSize));
             }
-            final char[] newField = new char[Math.min(maxBufferSize, currentField.length * 2)];
+            // Security: use ×1.5 growth instead of ×2 to prevent integer overflow
+            // when currentField.length >= Integer.MAX_VALUE / 2 (i.e., >= 2^30).
+            final int grown = currentField.length + (currentField.length >> 1);
+            final char[] newField = new char[Math.min(maxBufferSize, grown)];
             System.arraycopy(currentField, 0, newField, 0, currentField.length);
             currentField = newField;
         }
@@ -435,7 +438,10 @@ final class RelaxedCsvParser implements CsvParser {
                     throw new CsvParseException("The maximum buffer size of %d is insufficient to read a single line."
                         .formatted(maxBufferSize));
                 }
-                final char[] newBuf = new char[Math.min(maxBufferSize, Math.max(buffer.length * 2, required))];
+                // Security: use ×1.5 growth instead of ×2 to prevent integer overflow
+                // when buffer.length >= Integer.MAX_VALUE / 2 (i.e., >= 2^30).
+                final int grown = buffer.length + (buffer.length >> 1);
+                final char[] newBuf = new char[Math.min(maxBufferSize, Math.max(grown, required))];
                 System.arraycopy(buffer, start, newBuf, 0, available);
                 buffer = newBuf;
                 start = 0;
@@ -462,6 +468,10 @@ final class RelaxedCsvParser implements CsvParser {
         }
 
         void skip(final int numCharsToSkip) {
+            // Security: reject negative offsets – they would rewind start behind 0,
+            // silently corrupting all subsequent reads.
+            Preconditions.checkArgument(numCharsToSkip >= 0,
+                "numCharsToSkip must be >= 0");
             start += numCharsToSkip;
         }
 

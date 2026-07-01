@@ -386,6 +386,10 @@ final class StrictCsvParser implements CsvParser {
 
     @Override
     public void skipLine(final int numCharsToSkip) throws IOException {
+        // Security: reject negative offsets – they would rewind pos behind begin,
+        // silently corrupting all subsequent parses.
+        Preconditions.checkArgument(numCharsToSkip >= 0,
+            "numCharsToSkip must be >= 0");
         // Skip chars that have been peeked already
         csvBuffer.pos += numCharsToSkip;
 
@@ -508,7 +512,12 @@ final class StrictCsvParser implements CsvParser {
                     confines of this buffer's maximum limit. \
                     """.formatted(maxBufferSize));
             }
-            return new char[Math.min(maxBufferSize, buf.length * 2)];
+            // Security: use ×1.5 growth instead of ×2 to prevent integer overflow
+            // when buf.length >= Integer.MAX_VALUE / 2 (i.e., >= 2^30).
+            // buf.length * 2 would wrap to a negative value, causing
+            // NegativeArraySizeException or silent under-allocation.
+            final int grown = buf.length + (buf.length >> 1);
+            return new char[Math.min(maxBufferSize, grown)];
         }
 
         private void reset() {

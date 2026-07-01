@@ -14,7 +14,7 @@ class NoCloseWriterTest {
         final var closeFailWriter = new FilterWriter(FilterWriter.nullWriter()) {
             @Override
             public void close() {
-                fail();
+                fail("Underlying writer close was called");
             }
         };
 
