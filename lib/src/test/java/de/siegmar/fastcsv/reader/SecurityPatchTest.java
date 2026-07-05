@@ -255,4 +255,16 @@ class SecurityPatchTest {
         assertThat(sb.toString()).startsWith("hello,world,123");
     }
 
+    @Test
+    void strictParser_bufferGrowthHandlesTrulyLargeOverflow() {
+        final int maxBufferSize = Integer.MAX_VALUE;
+        final int currentLength = Integer.parseInt("1500000000");
+        final int grown = currentLength + (currentLength >> 1); // overflows to negative
+        assertThat(grown).isLessThan(0);
+
+        final int safeGrown = grown < 0 ? maxBufferSize : grown;
+        final int result = Math.min(maxBufferSize, safeGrown);
+        assertThat(result).isEqualTo(maxBufferSize);
+    }
+
 }

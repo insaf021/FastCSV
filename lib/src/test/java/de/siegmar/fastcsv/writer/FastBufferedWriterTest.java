@@ -92,6 +92,52 @@ class FastBufferedWriterTest {
         assertThat(flushCount).hasValue(1);
     }
 
+    @Test
+    void writeArrayOverflowSafe() throws IOException {
+        final var written = new java.util.concurrent.atomic.AtomicBoolean();
+        final var out = new java.io.Writer() {
+            @Override
+            public void write(final char[] cbuf, final int off, final int len) {
+                written.set(true);
+            }
+            @Override
+            public void flush() {}
+            @Override
+            public void close() {}
+        };
+        final var writer = new FastBufferedWriter(out, 8192);
+        // Fill buffer to pos = 8191
+        writer.write(new char[8191], 0, 8191);
+
+        written.set(false);
+        writer.write(new char[1], 0, Integer.MAX_VALUE - 8190);
+        assertThat(written.get()).isTrue();
+    }
+
+    @Test
+    void writeStringOverflowSafe() throws IOException {
+        final var written = new java.util.concurrent.atomic.AtomicBoolean();
+        final var out = new java.io.Writer() {
+            @Override
+            public void write(final char[] cbuf, final int off, final int len) {}
+            @Override
+            public void write(final String str, final int off, final int len) {
+                written.set(true);
+            }
+            @Override
+            public void flush() {}
+            @Override
+            public void close() {}
+        };
+        final var writer = new FastBufferedWriter(out, 8192);
+        // Fill buffer to pos = 8191
+        writer.write(new char[8191], 0, 8191);
+
+        written.set(false);
+        writer.write("a", 0, Integer.MAX_VALUE - 8190);
+        assertThat(written.get()).isTrue();
+    }
+
     private String buildLargeData() {
         return "ab".repeat(8192);
     }

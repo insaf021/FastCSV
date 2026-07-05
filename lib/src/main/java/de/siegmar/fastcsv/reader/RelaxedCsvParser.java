@@ -307,8 +307,9 @@ final class RelaxedCsvParser implements CsvParser {
             }
             // Security: use ×1.5 growth instead of ×2 to prevent integer overflow
             // when currentField.length >= Integer.MAX_VALUE / 2 (i.e., >= 2^30).
+            // Caps grown to maxBufferSize if overflow results in negative value.
             final int grown = currentField.length + (currentField.length >> 1);
-            final char[] newField = new char[Math.min(maxBufferSize, grown)];
+            final char[] newField = new char[Math.min(maxBufferSize, grown < 0 ? maxBufferSize : grown)];
             System.arraycopy(currentField, 0, newField, 0, currentField.length);
             currentField = newField;
         }
@@ -440,8 +441,9 @@ final class RelaxedCsvParser implements CsvParser {
                 }
                 // Security: use ×1.5 growth instead of ×2 to prevent integer overflow
                 // when buffer.length >= Integer.MAX_VALUE / 2 (i.e., >= 2^30).
+                // Caps grown to maxBufferSize if overflow results in negative value.
                 final int grown = buffer.length + (buffer.length >> 1);
-                final char[] newBuf = new char[Math.min(maxBufferSize, Math.max(grown, required))];
+                final char[] newBuf = new char[Math.min(maxBufferSize, Math.max(grown < 0 ? maxBufferSize : grown, required))];
                 System.arraycopy(buffer, start, newBuf, 0, available);
                 buffer = newBuf;
                 start = 0;

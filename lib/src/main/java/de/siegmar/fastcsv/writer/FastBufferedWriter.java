@@ -25,7 +25,7 @@ class FastBufferedWriter extends FilterWriter implements Writable {
 
     @Override
     public void write(final char[] cbuf, final int off, final int len) throws IOException {
-        if (pos + len >= buf.length) {
+        if (len >= buf.length - pos) {
             flushBuffer();
             if (len >= buf.length) {
                 out.write(cbuf, off, len);
@@ -39,7 +39,7 @@ class FastBufferedWriter extends FilterWriter implements Writable {
 
     @Override
     public void write(final String str, final int off, final int len) throws IOException {
-        if (pos + len >= buf.length) {
+        if (len >= buf.length - pos) {
             flushBuffer();
             if (len >= buf.length) {
                 out.write(str, off, len);

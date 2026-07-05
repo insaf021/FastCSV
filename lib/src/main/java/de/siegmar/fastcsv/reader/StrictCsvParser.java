@@ -516,8 +516,9 @@ final class StrictCsvParser implements CsvParser {
             // when buf.length >= Integer.MAX_VALUE / 2 (i.e., >= 2^30).
             // buf.length * 2 would wrap to a negative value, causing
             // NegativeArraySizeException or silent under-allocation.
+            // Caps grown to maxBufferSize if overflow results in negative value.
             final int grown = buf.length + (buf.length >> 1);
-            return new char[Math.min(maxBufferSize, grown)];
+            return new char[Math.min(maxBufferSize, grown < 0 ? maxBufferSize : grown)];
         }
 
         private void reset() {
